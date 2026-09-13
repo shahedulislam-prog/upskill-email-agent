@@ -1,0 +1,41 @@
+name: Upskill BDR Email Agent
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 14 * * 1-5'
+
+jobs:
+  send-emails:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Dependencies
+        run: pip install jinja2
+
+      - name: Execute Email Agent
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SENDER_NAME: "Shahedul Islam from Upskill"
+          DRY_RUN: "true"
+        run: python email_agent.py
+
+      - name: Save Email State
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          touch email_state.db
+          git add email_state.db
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update email state" && git push)
