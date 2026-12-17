@@ -9,6 +9,8 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -41,4 +43,4 @@ jobs:
         run: python scripts/lint_templates.py templates/dist
 
       - name: Run Unit Test Suite
-        run: pytest -v tests/
+        run: python -m pytest -v tests/
