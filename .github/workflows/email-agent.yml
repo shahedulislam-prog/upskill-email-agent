@@ -1,0 +1,65 @@
+name: InSight AI Retail BDR Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run mode (true = test only, false = live send)"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+      daily_limit:
+        description: "Max emails to send this run"
+        required: false
+        default: "45"
+        type: string
+  schedule:
+    # Mon-Fri 14:00 UTC (9:00 AM EST / 10:00 AM EDT Toronto)
+    - cron: "0 14 * * 1-5"
+
+concurrency:
+  group: email-agent-state
+  cancel-in-progress: false
+
+jobs:
+  send-emails:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Pre-flight Template Lint
+        run: python scripts/lint_templates.py templates/dist
+
+      - name: Execute Email Agent
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SENDER_NAME: "Shahedul Islam | InSight AI Consultancy"
+          DAILY_SEND_LIMIT: ${{ github.event.inputs.daily_limit || vars.DAILY_SEND_LIMIT || '45' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || vars.DRY_RUN || 'true' }}
+        run: python email_agent.py
+
+      - name: Save Email State (Live Runs Only)
+        if: ${{ (github.event.inputs.dry_run || vars.DRY_RUN || 'true') == 'false' }}
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git pull --rebase origin main || true
+          git add email_state.db
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update email_state.db" && git push)

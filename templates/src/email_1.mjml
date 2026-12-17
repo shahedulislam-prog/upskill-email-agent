@@ -1,0 +1,63 @@
+<mjml>
+  <mj-head>
+    <mj-title>Scale {{ company_name }}'s Revenue</mj-title>
+    <mj-preview>Real-time POS &amp; online stock sync + 24/7 AI support for {{ company_name }}.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" />
+      <mj-text font-size="15px" line-height="1.6" color="#1f2937" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f4f5f7">
+    <mj-section background-color="#0f172a" padding="20px 24px">
+      <mj-column>
+        <mj-text align="center" color="#ffffff" font-size="16px" font-weight="700" letter-spacing="1.2px">
+          INSIGHT AI CONSULTANCY
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="28px 28px 16px">
+      <mj-column>
+        <mj-text font-size="22px" font-weight="700" color="#0f172a" line-height="1.3" padding-bottom="12px">
+          Scale {{ company_name }}’s Revenue—Without Extra Overhead
+        </mj-text>
+        <mj-text padding-bottom="10px">Hi {{ first_name }},</mj-text>
+        <mj-text padding-bottom="12px">
+          Running a physical store in {{ city }} while handling online orders and customer messages is a daily balancing act. We build lightweight AI automations that connect directly to your existing software (Shopify, Square, Lightspeed) without forcing your team onto a new platform:
+        </mj-text>
+        <mj-text padding-bottom="14px">
+          <ul style="margin:0;padding-left:20px;">
+            <li style="margin-bottom:8px;"><strong>Real-Time POS &amp; E-Commerce Sync:</strong> Updates stock across storefront and online shop automatically so you never oversell an item bought off the shelf.</li>
+            <li style="margin-bottom:8px;"><strong>24/7 AI Customer Support:</strong> Handles routine inquiries (hours, stock checks, shipping, custom gifts) across web, phone, and DMs.</li>
+            <li><strong>Seasonal &amp; Supplier Forecasting:</strong> Predicts holiday and tourist surges to prevent stockouts on bestsellers.</li>
+          </ul>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="0 28px 24px">
+      <mj-column background-color="#0f172a" border-radius="8px" padding="20px">
+        <mj-text color="#ffffff" font-size="17px" font-weight="700" padding-bottom="6px">
+          Your Custom Retail AI Blueprint
+        </mj-text>
+        <mj-text color="#cbd5e1" font-size="14px" line-height="1.6">
+          In a complimentary 30-minute session, our technical team will review your setup and map out practical ways to recover {{ revenue_target }} and cut daily store admin.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff" padding="4px 28px 30px">
+      <mj-column>
+        <mj-button background-color="#1e3a8a" color="#ffffff" border-radius="30px" font-size="15px" font-weight="700" inner-padding="14px 28px" href="{{ calendar_link }}">
+          Claim Your Free 30-Min Strategy Session
+        </mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#f8fafc" padding="18px 24px">
+      <mj-column>
+        <mj-text align="center" font-size="12px" color="#64748b" line-height="1.5">
+          <strong>{{ sender_name }}</strong> | {{ sender_email }}<br />
+          {{ company_address }}<br />
+          Not interested? Reply <strong>"Unsubscribe"</strong> and you will be removed immediately.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

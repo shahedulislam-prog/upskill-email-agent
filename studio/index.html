@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>EML v3.0 — Retail AI Email Studio</title>
+<style>
+  :root {
+    --bg: #120d11;
+    --surface: #1b1319;
+    --surface-2: #241921;
+    --border: #352531;
+    --text: #f5eff3;
+    --muted: #b5a3b0;
+    --accent: #ff6b8b;
+    --accent-dim: rgba(255, 107, 139, 0.16);
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; overflow: hidden; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  .topbar {
+    height: 52px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--border); gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .badge { font-family: var(--mono); font-size: 11px; padding: 2px 6px; border-radius: 5px; background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(255,107,139,.35); }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 11px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 12px;
+  }
+  .tab.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); display: none; }
+  .tab.dirty .dot { display: inline-block; }
+  .actions { display: flex; align-items: center; gap: 6px; }
+  .btn {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 500;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #190d14; border-color: var(--accent); font-weight: 700; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .workspace { display: grid; grid-template-columns: 330px 1fr 300px; height: calc(100vh - 52px); }
+  .pane { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+  .pane:last-child { border-right: none; }
+  .pane-head {
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .mode-bar { display: flex; gap: 4px; width: 100%; }
+  .mode-btn {
+    flex: 1; padding: 6px 4px; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600;
+  }
+  .mode-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+  .pane-body { flex: 1; overflow-y: auto; padding: 12px; min-height: 0; }
+  .block-item {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 10px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  }
+  .block-item.active { border-color: var(--accent); background: rgba(255,107,139,.09); }
+  .block-title { font-weight: 600; font-size: 12px; }
+  .block-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px; margin-top: 2px; }
+  .block-ctrls { display: flex; gap: 3px; }
+  .mini { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 5px; font-size: 11px; cursor: pointer; color: var(--muted); }
+  .mini:hover { color: var(--text); border-color: var(--accent); }
+  .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  textarea.code {
+    width: 100%; height: calc(100% - 76px); min-height: 360px; background: #0d090c;
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.5; color: #f8e9f2; resize: none;
+  }
+  .dropzone {
+    border: 1px dashed var(--border); border-radius: 8px; padding: 10px; text-align: center;
+    margin-bottom: 8px; color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .dropzone.over { border-color: var(--accent); background: var(--accent-dim); color: var(--text); }
+  .stage { background: #0d090c; display: flex; flex-direction: column; min-height: 0; }
+  .stage-bar {
+    padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .pill { font-family: var(--mono); font-size: 11px; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+  .pill.ok { color: var(--ok); border-color: rgba(52,211,153,.35); }
+  .pill.warn { color: var(--warn); border-color: rgba(251,191,36,.35); }
+  .pill.err { color: var(--err); border-color: rgba(248,113,113,.35); }
+  .iframe-wrap { flex: 1; overflow: auto; display: flex; justify-content: center; padding: 16px; }
+  iframe#preview {
+    width: 600px; min-height: 760px; height: 100%; border: 1px solid var(--border);
+    border-radius: 10px; background: #ffffff; transition: width 0.2s ease;
+  }
+  iframe#preview.mobile { width: 375px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .field input, .field textarea {
+    width: 100%; background: #0d090c; border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 8px; font-size: 12px;
+  }
+  .field textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip {
+    font-family: var(--mono); font-size: 10px; padding: 3px 6px; border-radius: 5px;
+    background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; color: var(--accent);
+  }
+  .chip:hover { border-color: var(--accent); }
+  .audit-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.68); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 440px; max-width: 94vw; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+  .toast {
+    position: fixed; right: 16px; bottom: 16px; background: var(--surface-2);
+    border: 1px solid var(--accent); color: var(--text); padding: 10px 14px;
+    border-radius: 8px; font-size: 12px; display: none; z-index: 60;
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span>EML</span>
+    <span class="badge">v3.0</span>
+  </div>
+  <div class="tabs" id="stepTabs"></div>
+  <div class="actions">
+    <button class="btn" id="undoBtn" title="Ctrl+Z">Undo</button>
+    <button class="btn" id="redoBtn" title="Ctrl+Y">Redo</button>
+    <button class="btn" id="settingsBtn">Settings</button>
+    <button class="btn" id="copyBtn">Copy HTML</button>
+    <button class="btn" id="dlBtn">Download</button>
+    <button class="btn primary" id="pushBtn">Push to GitHub</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="pane">
+    <div class="pane-head">
+      <div class="mode-bar">
+        <button class="mode-btn active" data-mode="visual">Visual Blocks</button>
+        <button class="mode-btn" data-mode="mjml">MJML Source</button>
+        <button class="mode-btn" data-mode="raw">Canva / HTML</button>
+      </div>
+    </div>
+    <div class="pane-body" id="leftBody"></div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-bar">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn" id="vpDesktop">Desktop 600px</button>
+        <button class="btn" id="vpMobile">Mobile 375px</button>
+        <label style="display:flex;align-items:center;gap:5px;margin-left:6px;cursor:pointer;color:var(--muted);">
+          <input type="checkbox" id="sampleToggle" checked /> Sample Data
+        </label>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;" id="statusPills"></div>
+    </div>
+    <div class="iframe-wrap">
+      <iframe id="preview" sandbox="allow-same-origin" title="Isolated Email Preview"></iframe>
+    </div>
+  </section>
+
+  <section class="pane">
+    <div class="pane-head">
+      <strong id="rightTitle">Block Inspector</strong>
+    </div>
+    <div class="pane-body" id="rightBody"></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <strong>Repository &amp; Compiler Settings</strong>
+      <button class="mini" id="closeSettings">Close</button>
+    </div>
+    <div class="field"><label>GitHub Owner</label><input id="ghOwner" value="shahedulislam-prog" /></div>
+    <div class="field"><label>Repository</label><input id="ghRepo" value="upskill-email-agent" /></div>
+    <div class="field"><label>Branch</label><input id="ghBranch" value="main" /></div>
+    <div class="field">
+      <label>GitHub Fine-Grained PAT (sessionStorage only — never saved to disk)</label>
+      <input id="ghPat" type="password" placeholder="github_pat_..." />
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button class="btn" id="clearPatBtn">Clear Token</button>
+      <button class="btn primary" id="saveSettingsBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const TOKENS = ["first_name","company_name","city","revenue_target","calendar_link","sender_name","sender_email","company_address"];
+  const SAMPLE = {
+    first_name: "Kristen",
+    company_name: "Cocktail Emporium",
+    city: "Toronto",
+    revenue_target: "lost online sales and stockouts",
+    calendar_link: "https://calendly.com/shahedul-islam-upskillconsultancy/30min",
+    sender_name: "Shahedul Islam | InSight AI Consultancy",
+    sender_email: "shahedul.islam@upskillconsultancy.com",
+    company_address: "UpSkill Consultancy Inc., Suite-LL11, 82-11 37th Avenue, Jackson Heights, NY 11372"
+  };
+
+  const DEFAULT_STATE = {
+  "email_1": {
+    "mode": "visual",
+    "dirty": false,
+    "selected": 0,
+    "blocks": [
+      {
+        "type": "banner",
+        "text": "INSIGHT AI CONSULTANCY",
+        "bg": "#0f172a"
+      },
+      {
+        "type": "heading",
+        "text": "Scale {{ company_name }}’s Revenue—Without Extra Overhead"
+      },
+      {
+        "type": "paragraph",
+        "text": "Hi {{ first_name }},\n\nRunning a physical store in {{ city }} while handling online orders and customer messages is a daily balancing act. We build lightweight AI automations that connect directly to your existing software (Shopify, Square, Lightspeed):"
+      },
+      {
+        "type": "bullets",
+        "items": "Real-Time POS & E-Commerce Sync: Updates stock across storefront and online shop automatically so you never oversell an item bought off the shelf.\n24/7 AI Customer Support: Handles routine inquiries (hours, stock checks, shipping, custom gifts) across web, phone, and DMs.\nSeasonal & Supplier Forecasting: Predicts holiday and tourist surges to prevent stockouts on bestsellers."
+      },
+      {
+        "type": "card",
+        "title": "Your Custom Retail AI Blueprint",
+        "body": "In a complimentary 30-minute session, our technical team will review your setup and map out practical ways to recover {{ revenue_target }} and cut daily store admin."
+      },
+      {
+        "type": "button",
+        "label": "Claim Your Free 30-Min Strategy Session",
+        "url": "{{ calendar_link }}",
+        "bg": "#1e3a8a"
+      },
+      {
+        "type": "footer",
+        "text": "{{ sender_name }} | {{ sender_email }}\n{{ company_address }}\nNot interested? Reply \"Unsubscribe\" and you will be removed immediately."
+      }
+    ],
+    "mjml": "",
+    "raw": ""
+  },
+  "email_2": {
+    "mode": "visual",
+    "dirty": false,
+    "selected": 0,
+    "blocks": [
+      {
+        "type": "paragraph",
+        "text": "Hi {{ first_name }},\n\nJust floating this back to the top of your inbox in case it got buried during store hours.\n\nWe work with independent gift shops in {{ city }} to automate real-time POS/online stock syncing and 24/7 customer inquiries inside Shopify, Square, or Lightspeed.\n\nOpen to a quick 15–30 minute walkthrough next week for {{ company_name }}?"
+      },
+      {
+        "type": "button",
+        "label": "Book a 30-Min Strategy Session",
+        "url": "{{ calendar_link }}",
+        "bg": "#1e3a8a"
+      },
+      {
+        "type": "footer",
+        "text": "Best regards, {{ sender_name }}\n{{ company_address }} · Reply \"Unsubscribe\" to opt out at any time."
+      }
+    ],
+    "mjml": "",
+    "raw": ""
+  },
+  "email_3": {
+    "mode": "visual",
+    "dirty": false,
+    "selected": 0,
+    "blocks": [
+      {
+        "type": "paragraph",
+        "text": "Hi {{ first_name }},\n\nI don't want to crowd your inbox, so this will be my last note for now.\n\nWhenever automating inventory sync, seasonal reordering, or 24/7 customer inquiries becomes a priority for {{ company_name }}, my calendar is always open:"
+      },
+      {
+        "type": "button",
+        "label": "Keep the Door Open",
+        "url": "{{ calendar_link }}",
+        "bg": "#1e3a8a"
+      },
+      {
+        "type": "footer",
+        "text": "Wishing you a great season ahead, {{ sender_name }}\n{{ company_address }} · Reply \"Unsubscribe\" to opt out at any time."
+      }
+    ],
+    "mjml": "",
+    "raw": ""
+  }
+};
+
+  let state = loadState();
+  let activeStep = "email_1";
+  let history = { past: [], future: [] };
+  let lastCompiledHtml = "";
+  let lastMjmlErrors = [];
+  let lastCompileSource = "visual";
+  let activeTextarea = null;
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem("eml_studio_v3_state");
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+  function saveState() {
+    try { localStorage.setItem("eml_studio_v3_state", JSON.stringify(state)); } catch (_) {}
+  }
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = "none"; }, 2800);
+  }
+  function pushHistory() {
+    history.past.push(JSON.stringify(state));
+    if (history.past.length > 40) history.past.shift();
+    history.future = [];
+  }
+  function esc(s) {
+    return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function blocksToHtml(blocks) {
+    const rows = blocks.map(b => {
+      if (b.type === "banner") {
+        return `<tr><td style="background-color:${esc(b.bg||"#0f172a")};padding:20px 24px;text-align:center;color:#ffffff;font-size:16px;font-weight:700;letter-spacing:1.2px;">${esc(b.text)}</td></tr>`;
+      }
+      if (b.type === "heading") {
+        return `<tr><td style="padding:24px 28px 8px;"><h1 style="margin:0;font-size:22px;line-height:1.3;color:#0f172a;">${esc(b.text)}</h1></td></tr>`;
+      }
+      if (b.type === "paragraph") {
+        const ps = String(b.text||"").split(/\n\n+/).map(p => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#1f2937;">${esc(p).replace(/\n/g,"<br/>")}</p>`).join("");
+        return `<tr><td style="padding:10px 28px 4px;">${ps}</td></tr>`;
+      }
+      if (b.type === "bullets") {
+        const lis = String(b.items||"").split("\n").filter(Boolean).map(line => {
+          const i = line.indexOf(":");
+          if (i > 0) return `<li style="margin-bottom:8px;"><strong>${esc(line.slice(0,i+1))}</strong>${esc(line.slice(i+1))}</li>`;
+          return `<li style="margin-bottom:8px;">${esc(line)}</li>`;
+        }).join("");
+        return `<tr><td style="padding:6px 28px 12px;"><ul style="margin:0;padding-left:20px;font-size:15px;line-height:1.6;color:#1f2937;">${lis}</ul></td></tr>`;
+      }
+      if (b.type === "card") {
+        return `<tr><td style="padding:8px 28px 16px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0f172a;border-radius:8px;"><tr><td style="padding:20px;"><h2 style="margin:0 0 8px;font-size:17px;color:#ffffff;">${esc(b.title)}</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#cbd5e1;">${esc(b.body)}</p></td></tr></table></td></tr>`;
+      }
+      if (b.type === "button") {
+        return `<tr><td align="center" style="padding:16px 28px 24px;"><a href="${esc(b.url)}" style="display:inline-block;padding:14px 28px;background-color:${esc(b.bg||"#1e3a8a")};color:#ffffff;text-decoration:none;border-radius:30px;font-size:15px;font-weight:700;">${esc(b.label)}</a></td></tr>`;
+      }
+      if (b.type === "footer") {
+        return `<tr><td style="background-color:#f8fafc;padding:18px 24px;text-align:center;font-size:12px;line-height:1.5;color:#64748b;border-top:1px solid #e5e7eb;">${esc(b.text).replace(/\n/g,"<br/>")}</td></tr>`;
+      }
+      return "";
+    }).join("");
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head><body style="margin:0;padding:20px 12px;background-color:#f4f5f7;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;">${rows}</table></td></tr></table></body></html>`;
+  }
+
+  function blocksToMjml(blocks) {
+    const inner = blocks.map(b => {
+      if (b.type === "banner") return `<mj-section background-color="${b.bg||"#0f172a"}" padding="20px"><mj-column><mj-text align="center" color="#ffffff" font-size="16px" font-weight="700">${esc(b.text)}</mj-text></mj-column></mj-section>`;
+      if (b.type === "heading") return `<mj-section background-color="#ffffff" padding="24px 28px 8px"><mj-column><mj-text font-size="22px" font-weight="700" color="#0f172a">${esc(b.text)}</mj-text></mj-column></mj-section>`;
+      if (b.type === "paragraph") return `<mj-section background-color="#ffffff" padding="8px 28px"><mj-column><mj-text>${esc(b.text).replace(/\n/g,"<br/>")}</mj-text></mj-column></mj-section>`;
+      if (b.type === "bullets") {
+        const lis = String(b.items||"").split("\n").filter(Boolean).map(l => `<li>${esc(l)}</li>`).join("");
+        return `<mj-section background-color="#ffffff" padding="8px 28px"><mj-column><mj-text><ul>${lis}</ul></mj-text></mj-column></mj-section>`;
+      }
+      if (b.type === "card") return `<mj-section background-color="#ffffff" padding="8px 28px"><mj-column background-color="#0f172a" border-radius="8px" padding="20px"><mj-text color="#ffffff" font-size="17px" font-weight="700">${esc(b.title)}</mj-text><mj-text color="#cbd5e1" font-size="14px">${esc(b.body)}</mj-text></mj-column></mj-section>`;
+      if (b.type === "button") return `<mj-section background-color="#ffffff" padding="16px 28px"><mj-column><mj-button background-color="${b.bg||"#1e3a8a"}" color="#ffffff" border-radius="30px" href="${esc(b.url)}">${esc(b.label)}</mj-button></mj-column></mj-section>`;
+      if (b.type === "footer") return `<mj-section background-color="#f8fafc" padding="18px 24px"><mj-column><mj-text align="center" font-size="12px" color="#64748b">${esc(b.text).replace(/\n/g,"<br/>")}</mj-text></mj-column></mj-section>`;
+      return "";
+    }).join("\n");
+    return `<mjml>\n  <mj-head><mj-attributes><mj-all font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" /><mj-text font-size="15px" line-height="1.6" color="#1f2937" /></mj-attributes></mj-head>\n  <mj-body background-color="#f4f5f7">\n${inner}\n  </mj-body>\n</mjml>`;
+  }
+
+  function clientFallbackMjml(src) {
+    // Lightweight client fallback when /api/compile-mjml is unavailable (e.g. file://)
+    const body = src.replace(/<\/?mjml[^>]*>/gi,"").replace(/<mj-head>[\s\S]*?<\/mj-head>/gi,"")
+      .replace(/<mj-body[^>]*>/gi,'<div style="max-width:600px;margin:0 auto;background:#ffffff;font-family:Arial,sans-serif;">')
+      .replace(/<\/mj-body>/gi,"</div>")
+      .replace(/<mj-section([^>]*)>/gi,'<div style="padding:16px 24px;"$1>')
+      .replace(/<\/mj-section>/gi,"</div>")
+      .replace(/<\/?mj-column[^>]*>/gi,"")
+      .replace(/<mj-text([^>]*)>/gi,'<div style="font-size:15px;line-height:1.6;margin-bottom:8px;"$1>')
+      .replace(/<\/mj-text>/gi,"</div>")
+      .replace(/<mj-button[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/mj-button>/gi,'<p style="text-align:center;"><a href="$1" style="display:inline-block;padding:13px 26px;background:#1e3a8a;color:#fff;text-decoration:none;border-radius:30px;font-weight:700;">$2</a></p>')
+      .replace(/<mj-divider[^>]*\/?>(?:<\/mj-divider>)?/gi,'<hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0;"/>');
+    return `<!DOCTYPE html><html><body style="margin:0;padding:20px;background:#f4f5f7;">${body}</body></html>`;
+  }
+
+  async function compileCurrent() {
+    const s = state[activeStep];
+    lastMjmlErrors = [];
+    if (s.mode === "visual") {
+      lastCompileSource = "visual";
+      lastCompiledHtml = blocksToHtml(s.blocks);
+      return;
+    }
+    if (s.mode === "raw") {
+      lastCompileSource = "raw";
+      lastCompiledHtml = s.raw || blocksToHtml(s.blocks);
+      return;
+    }
+    const src = s.mjml || blocksToMjml(s.blocks);
+    try {
+      const resp = await fetch("/api/compile-mjml", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mjml: src })
+      });
+      if (!resp.ok) throw new Error("API " + resp.status);
+      const data = await resp.json();
+      lastCompileSource = "vercel-mjml";
+      lastCompiledHtml = data.html || "";
+      lastMjmlErrors = data.errors || [];
+    } catch (_) {
+      lastCompileSource = "client-fallback";
+      lastCompiledHtml = clientFallbackMjml(src);
+    }
+  }
+
+  function applySample(htmlStr) {
+    if (!document.getElementById("sampleToggle").checked) return htmlStr;
+    return htmlStr.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => SAMPLE[k] ?? `{{ ${k} }}`);
+  }
+
+  function auditHtml(htmlStr) {
+    const bytes = new Blob([htmlStr]).size;
+    const vars = Array.from(new Set((htmlStr.match(/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/g) || [])));
+    const hasUnsub = /unsubscribe|opt[-\s]?out/i.test(htmlStr);
+    const hasAddress = /company_address|37th avenue|jackson heights|suite-/i.test(htmlStr);
+    const badHref = /href=["']#["']/i.test(htmlStr);
+    return { bytes, vars, hasUnsub, hasAddress, badHref, clipped: bytes > 102 * 1024 };
+  }
+
+  async function renderAll() {
+    await compileCurrent();
+    renderTabs();
+    renderModeButtons();
+    renderLeft();
+    renderPreviewAndPills();
+    renderRight();
+  }
+
+  function renderTabs() {
+    const el = document.getElementById("stepTabs");
+    el.innerHTML = ["email_1","email_2","email_3"].map(k =>
+      `<button class="tab ${k===activeStep?"active":""} ${state[k].dirty?"dirty":""}" data-step="${k}">${k}.html <span class="dot"></span></button>`
+    ).join("");
+    el.querySelectorAll(".tab").forEach(btn => btn.onclick = () => { activeStep = btn.dataset.step; renderAll(); });
+  }
+
+  function renderModeButtons() {
+    const mode = state[activeStep].mode;
+    document.querySelectorAll(".mode-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.mode === mode);
+      b.onclick = () => {
+        pushHistory();
+        const s = state[activeStep];
+        if (b.dataset.mode === "mjml" && !s.mjml) s.mjml = blocksToMjml(s.blocks);
+        if (b.dataset.mode === "raw" && !s.raw) s.raw = blocksToHtml(s.blocks);
+        s.mode = b.dataset.mode;
+        saveState();
+        renderAll();
+      };
+    });
+  }
+
+  function renderLeft() {
+    const body = document.getElementById("leftBody");
+    const s = state[activeStep];
+    if (s.mode === "visual") {
+      body.innerHTML = s.blocks.map((b, i) => `
+        <div class="block-item ${i===s.selected?"active":""}" data-i="${i}">
+          <div>
+            <div class="block-title">${b.type.toUpperCase()}</div>
+            <div class="block-sub">${esc(b.text || b.title || b.label || b.items || "")}</div>
+          </div>
+          <div class="block-ctrls">
+            <button class="mini" data-act="up" data-i="${i}">↑</button>
+            <button class="mini" data-act="dn" data-i="${i}">↓</button>
+            <button class="mini" data-act="del" data-i="${i}">×</button>
+          </div>
+        </div>
+      `).join("") + `
+        <div class="add-grid">
+          <button class="btn" data-add="heading">+ Heading</button>
+          <button class="btn" data-add="paragraph">+ Paragraph</button>
+          <button class="btn" data-add="bullets">+ Bullets</button>
+          <button class="btn" data-add="card">+ Dark Card</button>
+          <button class="btn" data-add="button">+ CTA Button</button>
+          <button class="btn" data-add="footer">+ CASL Footer</button>
+        </div>`;
+      body.querySelectorAll(".block-item").forEach(el => el.onclick = (e) => {
+        if (e.target.dataset.act) return;
+        s.selected = Number(el.dataset.i);
+        renderLeft(); renderRight();
+      });
+      body.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => {
+        pushHistory();
+        const i = Number(btn.dataset.i);
+        if (btn.dataset.act === "del") { s.blocks.splice(i,1); s.selected = Math.max(0, i-1); }
+        if (btn.dataset.act === "up" && i > 0) { [s.blocks[i-1], s.blocks[i]] = [s.blocks[i], s.blocks[i-1]]; s.selected = i-1; }
+        if (btn.dataset.act === "dn" && i < s.blocks.length-1) { [s.blocks[i+1], s.blocks[i]] = [s.blocks[i], s.blocks[i+1]]; s.selected = i+1; }
+        s.dirty = true; saveState(); renderAll();
+      });
+      body.querySelectorAll("[data-add]").forEach(btn => btn.onclick = () => {
+        pushHistory();
+        const t = btn.dataset.add;
+        const tpl = { heading:{type:"heading",text:"New Headline"}, paragraph:{type:"paragraph",text:"New paragraph."}, bullets:{type:"bullets",items:"Key Benefit: Clear operational value."}, card:{type:"card",title:"Highlight",body:"Details."}, button:{type:"button",label:"Schedule Session",url:"{{ calendar_link }}",bg:"#1e3a8a"}, footer:{type:"footer",text:"{{ company_address }}\nReply \"Unsubscribe\" to opt out."} };
+        s.blocks.push(tpl[t]); s.selected = s.blocks.length - 1; s.dirty = true; saveState(); renderAll();
+      });
+      return;
+    }
+
+    if (s.mode === "mjml") {
+      body.innerHTML = `
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button class="btn" id="syncMjmlBtn">Regenerate from Visual</button>
+          <button class="btn primary" id="compileNowBtn">Compile</button>
+        </div>
+        <textarea class="code" id="codeArea"></textarea>`;
+      const ta = document.getElementById("codeArea");
+      ta.value = s.mjml || blocksToMjml(s.blocks);
+      ta.oninput = () => { s.mjml = ta.value; s.dirty = true; saveState(); };
+      document.getElementById("syncMjmlBtn").onclick = () => { pushHistory(); s.mjml = blocksToMjml(s.blocks); s.dirty = true; saveState(); renderAll(); };
+      document.getElementById("compileNowBtn").onclick = () => renderAll();
+      return;
+    }
+
+    body.innerHTML = `
+      <div class="dropzone" id="dropzone">Drop a Canva / raw .html file here or click to browse</div>
+      <input type="file" id="fileInput" accept=".html,.htm" style="display:none;" />
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button class="btn" id="injectCaslBtn">+ Inject CASL Footer</button>
+        <button class="btn" id="fromVisualBtn">Copy from Visual</button>
+      </div>
+      <textarea class="code" id="codeArea"></textarea>`;
+    const ta = document.getElementById("codeArea");
+    ta.value = s.raw || blocksToHtml(s.blocks);
+    ta.oninput = () => { s.raw = ta.value; s.dirty = true; saveState(); renderAll(); };
+    const dz = document.getElementById("dropzone");
+    const fi = document.getElementById("fileInput");
+    dz.onclick = () => fi.click();
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
+    dz.ondragleave = () => dz.classList.remove("over");
+    dz.ondrop = (e) => {
+      e.preventDefault(); dz.classList.remove("over");
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      file.text().then(txt => { pushHistory(); s.raw = txt; s.dirty = true; saveState(); renderAll(); toast("Loaded " + file.name); });
+    };
+    fi.onchange = () => {
+      const file = fi.files[0];
+      if (!file) return;
+      file.text().then(txt => { pushHistory(); s.raw = txt; s.dirty = true; saveState(); renderAll(); toast("Loaded " + file.name); });
+    };
+    document.getElementById("injectCaslBtn").onclick = () => {
+      pushHistory();
+      const footer = `\n<div style="text-align:center;font-size:12px;color:#64748b;padding:16px;">{{ company_address }} · Reply "Unsubscribe" to opt out.</div>`;
+      s.raw = (s.raw || "").includes("</body>") ? s.raw.replace("</body>", footer + "\n</body>") : (s.raw + footer);
+      s.dirty = true; saveState(); renderAll();
+    };
+    document.getElementById("fromVisualBtn").onclick = () => { pushHistory(); s.raw = blocksToHtml(s.blocks); s.dirty = true; saveState(); renderAll(); };
+  }
+
+  function renderPreviewAndPills() {
+    const iframe = document.getElementById("preview");
+    iframe.srcdoc = applySample(lastCompiledHtml);
+    const a = auditHtml(lastCompiledHtml);
+    const kb = (a.bytes / 1024).toFixed(1);
+    const caslOk = a.hasUnsub && a.hasAddress;
+    document.getElementById("statusPills").innerHTML = `
+      <span class="pill">${lastCompileSource}</span>
+      <span class="pill">${a.vars.length} vars</span>
+      <span class="pill ${a.clipped?"err":"ok"}">${kb} KB / 102 KB</span>
+      <span class="pill ${caslOk?"ok":"err"}">${caslOk?"CASL OK":"CASL Missing"}</span>`;
+  }
+
+  function renderRight() {
+    const s = state[activeStep];
+    const title = document.getElementById("rightTitle");
+    const body = document.getElementById("rightBody");
+    const a = auditHtml(lastCompiledHtml);
+
+    if (s.mode === "visual" && s.blocks[s.selected]) {
+      title.textContent = "Block Inspector";
+      const b = s.blocks[s.selected];
+      const fields = Object.keys(b).filter(k => k !== "type").map(k => {
+        const isLong = ["text","items","body"].includes(k);
+        return `<div class="field"><label>${k.toUpperCase()}</label>${
+          isLong ? `<textarea data-k="${k}">${esc(b[k])}</textarea>` : `<input data-k="${k}" value="${esc(b[k])}" />`
+        }</div>`;
+      }).join("");
+      const chips = TOKENS.map(t => `<button class="chip" data-tok="{{ ${t} }}">{{ ${t} }}</button>`).join("");
+      body.innerHTML = fields + `<div class="field"><label>Insert Jinja2 Variable</label><div class="chips">${chips}</div></div>`;
+      body.querySelectorAll("[data-k]").forEach(inp => {
+        inp.onfocus = () => { activeTextarea = inp; };
+        inp.oninput = () => { b[inp.dataset.k] = inp.value; s.dirty = true; saveState(); renderAll(); };
+      });
+      body.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
+        const target = activeTextarea || body.querySelector("textarea, input");
+        if (!target) return;
+        const start = target.selectionStart || target.value.length;
+        target.value = target.value.slice(0,start) + ch.dataset.tok + target.value.slice(target.selectionEnd || start);
+        b[target.dataset.k] = target.value; s.dirty = true; saveState(); renderAll();
+      });
+      return;
+    }
+
+    title.textContent = "Template Audit";
+    const errHtml = lastMjmlErrors.length
+      ? lastMjmlErrors.map(e => `<div style="color:var(--err);font-size:11px;margin-top:6px;">Line ${e.line}: ${esc(e.message)}</div>`).join("")
+      : `<div style="color:var(--ok);font-size:11px;margin-top:6px;">Zero compiler errors.</div>`;
+    body.innerHTML = `
+      <div class="audit-row"><span>CASL Opt-Out</span><strong style="color:${a.hasUnsub?"var(--ok)":"var(--err)"}">${a.hasUnsub?"PASS":"FAIL"}</strong></div>
+      <div class="audit-row"><span>Physical Address</span><strong style="color:${a.hasAddress?"var(--ok)":"var(--err)"}">${a.hasAddress?"PASS":"FAIL"}</strong></div>
+      <div class="audit-row"><span>Gmail Clip Guard (&lt;102 KB)</span><strong style="color:${a.clipped?"var(--err)":"var(--ok)"}">${(a.bytes/1024).toFixed(1)} KB</strong></div>
+      <div class="audit-row"><span>Broken href="#" Links</span><strong style="color:${a.badHref?"var(--err)":"var(--ok)"}">${a.badHref?"FOUND":"NONE"}</strong></div>
+      <div class="audit-row"><span>Jinja2 Tokens</span><strong>${a.vars.length}</strong></div>
+      <div style="margin-top:12px;"><strong>Compiler Diagnostics</strong>${errHtml}</div>`;
+  }
+
+  async function githubPutFile(owner, repo, branch, pat, path, content, msg) {
+    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+    let sha = undefined;
+    const getResp = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, {
+      headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github+json" }
+    });
+    if (getResp.ok) { sha = (await getResp.json()).sha; }
+    const b64 = btoa(unescape(encodeURIComponent(content)));
+    const putResp = await fetch(apiUrl, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${pat}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg, content: b64, branch, ...(sha ? { sha } : {}) })
+    });
+    if (!putResp.ok) {
+      const errBody = await putResp.text();
+      throw new Error(`GitHub ${putResp.status} on ${path}: ${errBody.slice(0,140)}`);
+    }
+  }
+
+  document.getElementById("pushBtn").onclick = async () => {
+    const pat = sessionStorage.getItem("eml_studio_gh_pat") || "";
+    const owner = localStorage.getItem("eml_gh_owner") || "shahedulislam-prog";
+    const repo = localStorage.getItem("eml_gh_repo") || "upskill-email-agent";
+    const branch = localStorage.getItem("eml_gh_branch") || "main";
+    if (!pat) { document.getElementById("settingsModal").classList.add("open"); toast("Add a session GitHub PAT first."); return; }
+    await compileCurrent();
+    const s = state[activeStep];
+    const srcExt = s.mode === "raw" ? "html" : "mjml";
+    const srcContent = s.mode === "raw" ? (s.raw || lastCompiledHtml) : (s.mjml || blocksToMjml(s.blocks));
+    try {
+      await githubPutFile(owner, repo, branch, pat, `templates/src/${activeStep}.${srcExt}`, srcContent, `chore(eml): update src ${activeStep}`);
+      await githubPutFile(owner, repo, branch, pat, `templates/dist/${activeStep}.html`, lastCompiledHtml, `chore(eml): update dist ${activeStep}`);
+      s.dirty = false; saveState(); renderTabs();
+      toast(`Pushed ${activeStep} (src + dist) to ${owner}/${repo}`);
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+
+  document.getElementById("copyBtn").onclick = () => navigator.clipboard.writeText(lastCompiledHtml).then(() => toast("Copied raw Jinja2 HTML"));
+  document.getElementById("dlBtn").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lastCompiledHtml], { type: "text/html" }));
+    a.download = `${activeStep}.html`;
+    a.click();
+  };
+  document.getElementById("vpDesktop").onclick = () => document.getElementById("preview").classList.remove("mobile");
+  document.getElementById("vpMobile").onclick = () => document.getElementById("preview").classList.add("mobile");
+  document.getElementById("sampleToggle").onchange = () => renderPreviewAndPills();
+  document.getElementById("undoBtn").onclick = () => { if (!history.past.length) return; history.future.push(JSON.stringify(state)); state = JSON.parse(history.past.pop()); saveState(); renderAll(); };
+  document.getElementById("redoBtn").onclick = () => { if (!history.future.length) return; history.past.push(JSON.stringify(state)); state = JSON.parse(history.future.pop()); saveState(); renderAll(); };
+
+  const modal = document.getElementById("settingsModal");
+  document.getElementById("settingsBtn").onclick = () => {
+    document.getElementById("ghOwner").value = localStorage.getItem("eml_gh_owner") || "shahedulislam-prog";
+    document.getElementById("ghRepo").value = localStorage.getItem("eml_gh_repo") || "upskill-email-agent";
+    document.getElementById("ghBranch").value = localStorage.getItem("eml_gh_branch") || "main";
+    document.getElementById("ghPat").value = sessionStorage.getItem("eml_studio_gh_pat") || "";
+    modal.classList.add("open");
+  };
+  document.getElementById("closeSettings").onclick = () => modal.classList.remove("open");
+  document.getElementById("clearPatBtn").onclick = () => { sessionStorage.removeItem("eml_studio_gh_pat"); document.getElementById("ghPat").value = ""; toast("Cleared session PAT"); };
+  document.getElementById("saveSettingsBtn").onclick = () => {
+    localStorage.setItem("eml_gh_owner", document.getElementById("ghOwner").value.trim());
+    localStorage.setItem("eml_gh_repo", document.getElementById("ghRepo").value.trim());
+    localStorage.setItem("eml_gh_branch", document.getElementById("ghBranch").value.trim());
+    const pat = document.getElementById("ghPat").value.trim();
+    if (pat) sessionStorage.setItem("eml_studio_gh_pat", pat);
+    modal.classList.remove("open");
+    toast("Settings saved");
+  };
+
+  window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); document.getElementById("undoBtn").click(); }
+    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); document.getElementById("redoBtn").click(); }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

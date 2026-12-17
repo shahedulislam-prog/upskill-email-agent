@@ -1,0 +1,28 @@
+# $0 Self-Hosted Newsletter Stack: Render Free Web Service + Neon Free Postgres + Brevo Free SMTP
+# Note: Render Free sleeps after 15m idle; use strictly for manual broadcast campaigns, never time-critical drips.
+services:
+  - type: web
+    name: insightai-listmonk
+    runtime: image
+    plan: free
+    image:
+      url: docker.io/listmonk/listmonk:latest
+    envVars:
+      - key: LISTMONK_app__address
+        value: 0.0.0.0:9000
+      - key: LISTMONK_db__host
+        sync: false
+      - key: LISTMONK_db__port
+        value: "5432"
+      - key: LISTMONK_db__user
+        sync: false
+      - key: LISTMONK_db__password
+        sync: false
+      - key: LISTMONK_db__database
+        value: neondb
+      - key: LISTMONK_db__ssl_mode
+        value: require
+      - key: LISTMONK_ADMIN_USER
+        value: admin
+      - key: LISTMONK_ADMIN_PASSWORD
+        sync: false

@@ -1,0 +1,12 @@
+{
+  "name": "eml-studio",
+  "version": "3.0.0",
+  "private": true,
+  "description": "EML v3.0 \u2014 Visual, MJML, and Canva HTML Email Studio for Upskill Email Agent",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "mjml": "^5.4.1"
+  }
+}

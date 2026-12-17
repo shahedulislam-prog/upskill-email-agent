@@ -1,0 +1,44 @@
+name: CI — Lint, MJML Compile & Unit Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Studio MJML Compiler
+        working-directory: studio
+        run: npm install --no-audit --no-fund
+
+      - name: Compile MJML Templates to templates/dist/
+        run: |
+          for f in templates/src/*.mjml; do
+            base=$(basename "$f" .mjml)
+            ./studio/node_modules/.bin/mjml "$f" -o "templates/dist/${base}.html" --config.ignoreIncludes true --config.sanitizeStyles true
+          done
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python Dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint Email Templates (Jinja2 + CASL + Gmail 102KB)
+        run: python scripts/lint_templates.py templates/dist
+
+      - name: Run Unit Test Suite
+        run: pytest -v tests/
